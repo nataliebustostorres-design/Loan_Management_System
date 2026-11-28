@@ -12,7 +12,9 @@ provide; `admin` retains global access.
 
 Creation and replacement create or replace, in a single transaction, the
 installment schedule (`loan_installments`), guarantors (`loan_guarantors`), and
-collateral (`loan_collaterals`). When interest is charged separately, a pending
+collateral (`loan_collaterals`). An inline `customer` can also create a new
+stakeholder in that same transaction; an existing customer is referenced with
+`customer_id`. When interest is charged separately, a pending
 obligation is also created in `loan_interest_payments`. Payments are recorded in
 the [`payments`](../payments/SKILL.md) module, which updates installment and
 interest statuses and blocks these loans from subsequent changes.
@@ -72,7 +74,9 @@ Controllers pass `req.user` (`user_id`, `role_id`, `role_name`,
 - `loanScope(user)` is exported from `loanService` and reused by the `payments`
   module to apply the same ownership filter.
 - The routes `/api/users`, `/api/roles`, and `/api/stakeholders` do not filter
-  by role.
+  by role. The account-based customer filter in the loan form is a UI rule: the
+  API still accepts any existing `customer_id`, so an admin or lender account
+  holder can remain a customer on existing loans.
 
 ## Loan fields
 
@@ -80,7 +84,8 @@ Controllers pass `req.user` (`user_id`, `role_id`, `role_name`,
 | --- | --- | --- | --- |
 | `loan_id` | integer | — | Auto-incrementing PK; in the URL it must be a positive integer. |
 | `lender_id` | integer | yes | Positive integer; reference to `stakeholders.stakeholder_id`; must differ from `customer_id`. For `lender` it is derived from the JWT (403 if another is sent); `admin` can choose it. |
-| `customer_id` | integer | yes | Positive integer; reference to `stakeholders.stakeholder_id`; must differ from `lender_id`. |
+| `customer_id` | integer | conditional | Positive integer; reference to `stakeholders.stakeholder_id`; required unless an inline `customer` is sent; must differ from `lender_id`. |
+| `customer` | object | conditional | New stakeholder for `POST` and `PUT`; mutually exclusive with `customer_id`. Uses the `stakeholders` field rules; the new ID becomes `customer_id`. Rejected in `PATCH`. |
 | `loan_amount` | number/decimal | yes | Finite number greater than 0 and up to `9999999999.99`; at most 2 decimals; accepts numeric strings. |
 | `interest_rate` | number/decimal | no | Finite number between 0 and `999.9999`; `""`/`null` is stored as `null`. |
 | `interest_payment_mode` | enum | yes | `included` or `separate`. |
@@ -97,6 +102,18 @@ total_to_pay    = loan_amount + interest_amount
 If `interest_rate` is `null`, interest is 0.
 
 ## Payload relationships
+
+`POST` and `PUT` require exactly one customer reference:
+
+### `customer`
+
+An object with the `stakeholders` module fields: `first_name` and `last_name`
+are required; `national_id`, `marital_status`, `occupation`, and
+`date_of_birth` follow the stakeholder rules. It is mutually exclusive with
+`customer_id` and must not be sent together with it. The service creates the
+stakeholder before the loan inside the same transaction, so a later failure
+rolls it back; a duplicate `national_id` returns `409`. `PATCH` rejects this
+field with `400`.
 
 In addition to the loan fields, `POST` and `PUT` require these non-empty arrays:
 
@@ -148,19 +165,22 @@ deleted. A duplicate `national_id` returns `409`.
 - `GET /:id`: returns the loan with the same relationships or `404` if it does
   not exist.
 - `POST /`: creates the loan, its installments, guarantors, collateral, and the
-  pending interest obligation when applicable (`201`). Returns the loan with
-  all its relationships. `lender_id` is taken from the authenticated user for
-  `lender` accounts; sending another value returns `403`. If `customer_id` does
-  not exist, if a `guarantor.stakeholder_id` does not exist, or if an inline
-  `national_id` already exists, it returns `409`. If the lender and customer are
-  the same person it returns `400`.
-- `PUT /:id`: full replacement (`200`). Requires the loan fields and the
-  `installments`, `guarantors`, and `collaterals` arrays; replaces all
-  relationships. If the loan has any installment payment or paid interest it
-  returns `409` and changes nothing.
+  pending interest obligation when applicable (`201`). An inline `customer`
+  stakeholder is created first in the same transaction and its new ID is stored
+  as `customer_id`. Returns the loan with all its relationships. `lender_id` is
+  taken from the authenticated user for `lender` accounts; sending another value
+  returns `403`. If `customer_id` does not exist, if a `guarantor.stakeholder_id`
+  does not exist, or if an inline `national_id` already exists, it returns
+  `409`. If an existing `customer_id` equals the lender it returns `400`.
+- `PUT /:id`: full replacement (`200`). Requires the loan fields, an existing
+  `customer_id` or an inline `customer`, and the `installments`, `guarantors`,
+  and `collaterals` arrays; replaces all relationships. An inline customer is
+  created before the update inside the same transaction. If the loan has any
+  installment payment or paid interest it returns `409` and changes nothing.
 - `PATCH /:id`: partial update (`200`). Changes only the fields and arrays
-  sent; an empty body returns `400`. Sent arrays replace their entire
-  relationship. If `loan_amount`, `interest_rate`, or
+  sent; an empty body returns `400`. An inline `customer` returns `400`; use an
+  existing `customer_id` to change the customer. Sent arrays replace their
+  entire relationship. If `loan_amount`, `interest_rate`, or
   `interest_payment_mode` changes, `installments` is required to recalculate
   and validate the schedule. If the loan has installment payments or paid
   interest, only `guarantors` and `collaterals` are allowed for any user, and
@@ -193,14 +213,17 @@ zero returns `400`.
 ## Errors
 
 - `400` required fields, invalid format/value, inconsistent installments,
-  lender same as customer, or invalid `:id`.
+  lender same as an existing customer, missing or duplicate customer reference
+  (`customer_id` together with `customer`), an inline `customer` in `PATCH`, or
+  invalid `:id`.
 - `401` token missing or invalid (applied by `checkAuth`).
 - `403` lender not linked, `lender_id` different from the `lender` user's in
   any mutation (`Only admins can change the lender` when detected by the
   guard), or an attempt to change it in PATCH.
 - `404` loan nonexistent or belonging to another lender.
-- `409` invalid reference, duplicate inline `national_id` (message
-  `A stakeholder with that national ID already exists`), duplicate guarantor
+- `409` invalid reference, duplicate inline `national_id` for a guarantor or
+  customer (message `A stakeholder with that national ID already exists`),
+  duplicate guarantor
   (a `stakeholder_id` and an inline stakeholder resolving to the same record),
   installment payments, paid interest, disallowed field in `PATCH` with
   payments, or a uniqueness conflict on creation/replacement.
@@ -221,3 +244,6 @@ zero returns `400`.
 - `src/server/models/LoanInterestPayment.js`
 - `database/migrations/2026-11-16-loan-interest-payment-mode.sql`
 - `database/migrations/2026-11-17-rename-operator-role-to-lender.sql`
+- `src/client/utils/loanForm.js` (existing/inline customer payload)
+- `src/client/hooks/useLoanFormState.js` (customer options and form state)
+- `src/components/loans/create/LoanDetailsFields.jsx` (customer controls)

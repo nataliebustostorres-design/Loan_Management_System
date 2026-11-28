@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { stakeholderName } from "@/client/utils/loanForm";
+import StakeholderFormFields from "@/components/admin/stakeholders/StakeholderFormFields";
 import FormField from "@/components/loans/create/FormField";
 
 export default function LoanDetailsFields({
@@ -17,7 +18,13 @@ export default function LoanDetailsFields({
   isAdmin,
   user,
   customerOptions,
+  selectedCustomerUnlisted,
   stakeholderPlaceholder,
+  customerPlaceholder,
+  customerMode,
+  newCustomer,
+  onCustomerModeChange,
+  onNewCustomerChange,
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -55,30 +62,59 @@ export default function LoanDetailsFields({
         )}
       </FormField>
 
-      <FormField id="customer_id" label="Customer">
-        <Select
-          value={form.customer_id}
-          onValueChange={(value) => onChange("customer_id", value)}
-        >
-          <SelectTrigger
-            id="customer_id"
-            className="w-full"
-            disabled={loadingStakeholders}
-          >
-            <SelectValue placeholder={stakeholderPlaceholder} />
+      <FormField id="customer_mode" label="Customer type">
+        <Select value={customerMode} onValueChange={onCustomerModeChange}>
+          <SelectTrigger id="customer_mode" className="w-full">
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {customerOptions.map((stakeholder) => (
-              <SelectItem
-                key={stakeholder.stakeholder_id}
-                value={String(stakeholder.stakeholder_id)}
-              >
-                {stakeholderName(stakeholder)}
-              </SelectItem>
-            ))}
+            <SelectItem value="existing">Existing customer</SelectItem>
+            <SelectItem value="new">New customer</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
+
+      {customerMode === "existing" ? (
+        <FormField id="customer_id" label="Customer">
+          <Select
+            value={form.customer_id}
+            onValueChange={(value) => onChange("customer_id", value)}
+          >
+            <SelectTrigger
+              id="customer_id"
+              className="w-full"
+              disabled={loadingStakeholders}
+            >
+              <SelectValue placeholder={customerPlaceholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {customerOptions.map((stakeholder) => (
+                <SelectItem
+                  key={stakeholder.stakeholder_id}
+                  value={String(stakeholder.stakeholder_id)}
+                >
+                  {stakeholderName(stakeholder)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {selectedCustomerUnlisted && (
+            <p className="text-xs text-muted-foreground">
+              The current customer has an account and is not listed. Choose
+              another customer to change it.
+            </p>
+          )}
+        </FormField>
+      ) : (
+        <div className="space-y-4 rounded-lg bg-muted/40 p-4 sm:col-span-2">
+          <p className="text-sm font-medium">New customer</p>
+          <StakeholderFormFields
+            values={newCustomer}
+            onChange={onNewCustomerChange}
+            idPrefix="customer"
+          />
+        </div>
+      )}
 
       <FormField id="loan_amount" label="Loan amount">
         <Input

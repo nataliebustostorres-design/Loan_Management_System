@@ -1,5 +1,21 @@
 # Changelog — loans
 
+### 2026-11-27 — Inline customer creation on loan write
+
+- Change: `POST` and `PUT /api/loans` now accept either `customer_id` or an
+  inline `customer` stakeholder with the standard stakeholder fields. The
+  validator rejects both together and rejects `customer` in `PATCH`; the service
+  creates the stakeholder inside the existing loan transaction. The contract in
+  `docs/openapi.json` was updated first.
+- Impact: lenders and admins can add a brand-new customer from the loan form
+  without a separate stakeholder request. No new route or permission change;
+  duplicate `national_id` still returns `409`, and a failed loan write rolls
+  back the new stakeholder. Details are in [`SKILL.md`](SKILL.md).
+- Verification: `pnpm build` succeeded, `docs/openapi.json` parsed, and Node
+  smoke checks confirmed existing/inline payload shapes, rejection of both
+  references, and rejection of inline customer in `PATCH`. Database and browser
+  behavior was not exercised.
+
 ### 2026-11-27 — Corrected authentication documentation
 
 - Change: replaced the obsolete Bearer-token requirement with the current

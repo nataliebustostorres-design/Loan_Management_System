@@ -22,6 +22,15 @@ export const EMPTY_GUARANTOR = {
   date_of_birth: "",
 };
 
+export const EMPTY_CUSTOMER = {
+  first_name: "",
+  last_name: "",
+  national_id: "",
+  marital_status: "",
+  occupation: "",
+  date_of_birth: "",
+};
+
 export const EMPTY_COLLATERAL = {
   description: "",
   estimated_value: "",
@@ -94,6 +103,36 @@ function parseDateOnly(value, label) {
   return value;
 }
 
+function normalizeStakeholderFields(row, label) {
+  const firstName = String(row.first_name ?? "").trim();
+  const lastName = String(row.last_name ?? "").trim();
+  const nationalId = String(row.national_id ?? "").trim();
+  const occupation = String(row.occupation ?? "").trim();
+  const maritalStatus = String(row.marital_status ?? "");
+  const dateOfBirth = String(row.date_of_birth ?? "");
+
+  if (!firstName || !lastName) {
+    throw new Error(`${label} requires first and last name.`);
+  }
+
+  if (maritalStatus && !["single", "married"].includes(maritalStatus)) {
+    throw new Error(`${label} has an invalid marital status.`);
+  }
+
+  if (dateOfBirth) {
+    parseDateOnly(dateOfBirth, `${label} date of birth`);
+  }
+
+  return {
+    first_name: firstName,
+    last_name: lastName,
+    ...(nationalId ? { national_id: nationalId } : {}),
+    ...(maritalStatus ? { marital_status: maritalStatus } : {}),
+    ...(occupation ? { occupation } : {}),
+    ...(dateOfBirth ? { date_of_birth: dateOfBirth } : {}),
+  };
+}
+
 export function normalizeGuarantors(guarantors) {
   if (!Array.isArray(guarantors) || guarantors.length === 0) {
     throw new Error("Add at least one guarantor.");
@@ -109,35 +148,16 @@ export function normalizeGuarantors(guarantors) {
       };
     }
 
-    const firstName = row.first_name.trim();
-    const lastName = row.last_name.trim();
-    const nationalId = row.national_id.trim();
-    const occupation = row.occupation.trim();
-
-    if (!firstName || !lastName) {
-      throw new Error(`Guarantor ${index + 1} requires first and last name.`);
-    }
-
-    if (row.marital_status && !["single", "married"].includes(row.marital_status)) {
-      throw new Error(`Guarantor ${index + 1} has an invalid marital status.`);
-    }
-
-    if (row.date_of_birth) {
-      parseDateOnly(
-        row.date_of_birth,
-        `Guarantor ${index + 1} date of birth`,
-      );
-    }
-
-    return {
-      first_name: firstName,
-      last_name: lastName,
-      ...(nationalId ? { national_id: nationalId } : {}),
-      ...(row.marital_status ? { marital_status: row.marital_status } : {}),
-      ...(occupation ? { occupation } : {}),
-      ...(row.date_of_birth ? { date_of_birth: row.date_of_birth } : {}),
-    };
+    return normalizeStakeholderFields(row, `Guarantor ${index + 1}`);
   });
+}
+
+export function normalizeCustomer({ customerMode, customer_id, newCustomer }) {
+  if (customerMode === "existing") {
+    return { customer_id: parsePositiveInteger(customer_id, "Customer") };
+  }
+
+  return { customer: normalizeStakeholderFields(newCustomer ?? {}, "Customer") };
 }
 
 export function normalizeCollaterals(collaterals) {
@@ -172,6 +192,8 @@ export function buildLoanPayload({
   collaterals,
   isAdmin,
   stakeholderId,
+  customerMode = "existing",
+  newCustomer = EMPTY_CUSTOMER,
 }) {
   const lenderId = isAdmin
     ? parsePositiveInteger(form.lender_id, "Lender")
@@ -181,8 +203,12 @@ export function buildLoanPayload({
     throw new Error("Lender account is not linked to a stakeholder.");
   }
 
-  const customerId = parsePositiveInteger(form.customer_id, "Customer");
-  if (lenderId === customerId) {
+  const customer = normalizeCustomer({
+    customerMode,
+    customer_id: form.customer_id,
+    newCustomer,
+  });
+  if (customer.customer_id !== undefined && lenderId === customer.customer_id) {
     throw new Error("Lender and customer must be different.");
   }
 
@@ -249,7 +275,7 @@ export function buildLoanPayload({
     schedule,
     payload: {
       lender_id: lenderId,
-      customer_id: customerId,
+      ...customer,
       loan_amount: loanAmount,
       interest_rate: interestRate,
       interest_payment_mode: form.interest_payment_mode,

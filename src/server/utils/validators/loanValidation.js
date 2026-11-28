@@ -315,6 +315,32 @@ function parseInstallments(value) {
     return installments;
 }
 
+function parseCustomer(data) {
+    const hasId = data.customer_id !== undefined;
+    const hasInline = data.customer !== undefined;
+
+    if (hasId === hasInline) {
+        throw new ValidationError("Provide either customer_id or customer, not both");
+    }
+
+    if (hasId) {
+        return {
+            customer_id: parsePositiveInteger(data.customer_id, "customer_id"),
+            customer: null
+        };
+    }
+
+    const customer = data.customer;
+    if (!customer || typeof customer !== "object" || Array.isArray(customer)) {
+        throw new ValidationError("customer must be an object");
+    }
+
+    return {
+        customer_id: null,
+        customer: buildFullStakeholderAttributes(customer)
+    };
+}
+
 function parseGuarantors(value) {
     const rows = requireArray(value, "guarantors").map((item) =>
         asItemObject(item, "guarantors")
@@ -476,7 +502,6 @@ function buildFullLoanAttributes(payload) {
 
     return {
         lender_id: validateField("lender_id", data.lender_id),
-        customer_id: validateField("customer_id", data.customer_id),
         loan_amount: validateField("loan_amount", data.loan_amount),
         interest_rate: validateField("interest_rate", data.interest_rate),
         interest_payment_mode: validateField(
@@ -502,15 +527,22 @@ function buildPartialLoanAttributes(payload) {
 
 export function buildCreateLoanPayload(payload) {
     const data = asObject(payload);
-    const loan = buildFullLoanAttributes(data);
+    const customer = parseCustomer(data);
+    const loan = {
+        ...buildFullLoanAttributes(data),
+        customer_id: customer.customer_id
+    };
     const installments = parseInstallments(data.installments);
 
-    assertDistinctStakeholders(loan.lender_id, loan.customer_id);
+    if (customer.customer_id !== null) {
+        assertDistinctStakeholders(loan.lender_id, customer.customer_id);
+    }
     assertInterestPaymentMode(loan.interest_payment_mode, loan.interest_rate);
     assertInstallmentTotals(installments, loan);
 
     return {
         loan,
+        customer: customer.customer,
         terms: loan,
         installments,
         guarantors: parseGuarantors(data.guarantors),
@@ -524,6 +556,11 @@ export function buildReplaceLoanPayload(payload) {
 
 export function buildPartialLoanPayload(payload, currentLoan) {
     const data = asObject(payload);
+
+    if (data.customer !== undefined) {
+        throw new ValidationError("An inline customer is not accepted in PATCH");
+    }
+
     const loan = buildPartialLoanAttributes(data);
     const result = { loan };
     let hasRelations = false;

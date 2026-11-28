@@ -263,10 +263,15 @@ they originally requested; if there is no saved route, admins go to `/admin`
 mode, date, and total), with loading, empty, and error states and formats in
 `src/client/utils/loanFormat.js`; it uses `useAuth().user` only for the name
 and role, because the backend filters by JWT. `CreateLoan` is a two-step form
-composed from `src/components/loans/create/`: the `useCreateLoanForm` hook
-loads stakeholders, manages state, and validates with
-`src/client/utils/loanForm.js`, `CreateLoanForm` gathers the fields,
-guarantors, and collateral, and `InstallmentPreview` shows the installments
+composed from `src/components/loans/create/`: `useLoanFormState` loads
+stakeholders and users, manages state, and validates with
+`src/client/utils/loanForm.js`. The Customer dropdown lists only stakeholders
+without a linked admin or lender account, so account holders never appear; the
+signed-in lender and the selected lender are also excluded. The form can use an
+existing customer or create a new one inline with the same person fields as the
+admin stakeholder form, saved with the loan in one transaction.
+`CreateLoanForm` gathers the fields, guarantors, and collateral, and
+`InstallmentPreview` shows the installments
 calculated by `src/client/utils/loanSchedule.js` before sending
 `POST /api/loans`; `Loan` includes the `New loan` button and a success notice.
 `LoanDetails` composes `src/components/loans/details/` with `useLoanDetails`
@@ -288,9 +293,9 @@ lender view at `/stakeholders`: `useLenderStakeholders` reads
 `lenderStakeholders.js` keeps the customers and guarantors on those loans while
 excluding the signed-in lender. Top-bar links make both lender views
 discoverable. `EditLoan` reuses the creation form
-without payments and a restricted form when payments exist (guarantors,
-collateral, and, for admins, the lender), created from
-`src/components/loans/edit/`.
+without payments, including the filtered customer dropdown and inline customer
+creation, and a restricted form when payments exist (guarantors, collateral,
+and, for admins, the lender), created from `src/components/loans/edit/`.
 
 ## Admin panel
 
@@ -487,9 +492,9 @@ is completed.
 | `DELETE` | `/api/stakeholders/:id` | Deletes a stakeholder; responds `409` if referenced. Requires token. |
 | `GET` | `/api/loans` | Lists the authenticated lender's loans (all for `admin`). Requires token. |
 | `GET` | `/api/loans/:id` | Returns an own loan with its relations, or `404` if it belongs to another lender. Requires token. |
-| `POST` | `/api/loans` | Creates a loan with `installments`, `guarantors`, and `collaterals` in a transaction. Requires `customer_id`, `loan_amount`, `interest_payment_mode`, and `disbursed_at`; `lender_id` is derived for a `lender` (another value responds `403`) and selectable by `admin`. Requires token. |
-| `PUT` | `/api/loans/:id` | Replaces an own loan and all its relations; requires the three arrays. Requires token. |
-| `PATCH` | `/api/loans/:id` | Updates only the sent fields or arrays; financial changes require `installments`. A `lender` cannot change `lender_id`. With payments only `guarantors` and `collaterals`, plus `lender_id` for `admin`, are allowed. Requires token. |
+| `POST` | `/api/loans` | Creates a loan with `installments`, `guarantors`, and `collaterals` in a transaction. Requires either `customer_id` or an inline `customer`; also requires `loan_amount`, `interest_payment_mode`, and `disbursed_at`. `lender_id` is derived for a `lender` (another value responds `403`) and selectable by `admin`. Requires token. |
+| `PUT` | `/api/loans/:id` | Replaces an own loan and all its relations; requires the three arrays and either `customer_id` or an inline `customer`. Requires token. |
+| `PATCH` | `/api/loans/:id` | Updates only the sent fields or arrays; financial changes require `installments`, and an inline `customer` is not accepted. A `lender` cannot change `lender_id`. With payments only `guarantors` and `collaterals`, plus `lender_id` for `admin`, are allowed. Requires token. |
 | `DELETE` | `/api/loans/:id` | Deletes an own loan and its relations; responds `409` if it has payments. Requires token. |
 | `GET` | `/api/payments` | Lists payments visible to the user, with optional `?loan_id`. Requires token. |
 | `GET` | `/api/payments/:id` | Returns a payment with its applied installment or interest. Requires token. |
@@ -540,7 +545,9 @@ active admin responds `409 Cannot demote or deactivate the last active admin`.
 ### Loans
 
 `POST` and `PUT` receive the loan together with `installments`, `guarantors`,
-and `collaterals`:
+and `collaterals`. The customer is either an existing `customer_id` or an
+inline `customer` object with the same fields as `StakeholderInput`; both
+together respond `400`. Here is the existing-customer form:
 
 ```json
 {
@@ -566,6 +573,12 @@ and `collaterals`:
   ]
 }
 ```
+
+To create a new customer with the loan, omit `customer_id` and send
+`"customer": { "first_name": "Ana", "last_name": "Pérez", "national_id": "555-1234" }`
+instead. The stakeholder is created in the same transaction as the loan, so a
+failed loan write rolls it back. A duplicate `national_id` responds `409`.
+`PATCH` does not accept an inline `customer`.
 
 Installments must be numbered from 1, have unique ascending dates, and equal
 amounts except for the last one. Interest is calculated as

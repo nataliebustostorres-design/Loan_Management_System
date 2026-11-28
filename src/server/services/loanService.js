@@ -104,6 +104,15 @@ function assertLenderIdUnchanged(data, user) {
     }
 }
 
+async function resolveCustomerId(payload, transaction) {
+    if (!payload.customer) {
+        return payload.loan.customer_id;
+    }
+
+    const stakeholder = await Stakeholder.create(payload.customer, { transaction });
+    return stakeholder.stakeholder_id;
+}
+
 function handleConstraintError(error) {
     if (error.name === "SequelizeForeignKeyConstraintError") {
         throw new ConflictError("Loan references an invalid or related record");
@@ -317,7 +326,11 @@ export async function createLoan(data = {}, user) {
 
     try {
         const loan_id = await connection.transaction(async (transaction) => {
-            const loan = await Loan.create(payload.loan, { transaction });
+            const customer_id = await resolveCustomerId(payload, transaction);
+            const loan = await Loan.create(
+                { ...payload.loan, customer_id },
+                { transaction }
+            );
             await writeChildren(loan.loan_id, payload, transaction);
             return loan.loan_id;
         });
@@ -336,7 +349,8 @@ export async function replaceLoan(id, data = {}, user) {
         await connection.transaction(async (transaction) => {
             const loan = await findLoanOrThrow(loan_id, user, transaction);
             await assertNoPayments(loan_id, transaction);
-            await loan.update(payload.loan, { transaction });
+            const customer_id = await resolveCustomerId(payload, transaction);
+            await loan.update({ ...payload.loan, customer_id }, { transaction });
             await writeChildren(loan_id, payload, transaction);
         });
 

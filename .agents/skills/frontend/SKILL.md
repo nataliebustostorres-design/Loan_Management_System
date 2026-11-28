@@ -71,10 +71,11 @@ backend already filters loans according to the JWT. It includes loading, empty,
 and error states with retry, a `New loan` button that navigates to `/create-loan`, and a
 `role="status"` notice when returning with `state.createdLoanId`; a global
 `401` clears the session and `RequireAuth` returns to `/login`. `CreateLoan` is a functional
-form: it loads `GET /api/stakeholders`, allows selecting or creating guarantors,
-generates an installment preview, and sends `POST /api/loans` after approval;
-it does not record payments; that action occurs from `LoanDetails` or the lender
-`Payments` page. `LoanDetails` consumes `GET /api/loans/:id` and displays
+form: it loads `GET /api/stakeholders` and `GET /api/users`, offers only
+stakeholders without an admin or lender account in the Customer dropdown,
+allows selecting or creating a customer and guarantors, generates an installment
+preview, and sends `POST /api/loans` after approval; it does not record
+payments; that action occurs from `LoanDetails` or the lender `Payments` page. `LoanDetails` consumes `GET /api/loans/:id` and displays
 the summary, schedule, guarantors, collateral, and interest status; from
 there you navigate to `/loans/:id/edit` and delete the loan with `Dialog` only if
 there are no recorded payments. `EditLoan` retrieves the same loan: without payments
@@ -226,6 +227,11 @@ the corresponding folder with the `@/` alias.
 | `InstallmentPreview.jsx` | summary, installment table, and approval actions |
 | `FormField.jsx` | label and control wrapper, used by the form |
 | `ErrorAlert.jsx` | error message with `role="alert"`, used by the form and the preview |
+
+`LoanDetailsFields` reuses `StakeholderFormFields` from
+`src/components/admin/stakeholders/` for the inline new-customer fields; the
+customer selector itself filters account holders out through
+`categorizeStakeholders`.
 
 #### `src/components/loans/list/`
 
@@ -448,16 +454,29 @@ to `/loans/:id`. On a `401`, the global interceptor clears `token` and
 
 The `src/client/views/CreateLoan.jsx` view only assembles the header and toggles
 between `CreateLoanForm` and `InstallmentPreview`. The `useLoanFormState` hook
-maintains state, loads `GET /api/stakeholders` with `api.get("/stakeholders")`,
+maintains state, loads `GET /api/stakeholders` and `GET /api/users` together,
 and validates with `buildLoanPayload` from `src/client/utils/loanForm.js`;
 `normalizeGuarantors` and `normalizeCollaterals` are helpers exported from the same
 file and are reused in editing with payments. `useCreateLoanForm` only sends
-`POST /api/loans`. The form lets you choose a customer, lender (only
-`admin`), and existing guarantors; it also allows creating inline guarantors with
-`first_name`, `last_name`, `national_id`, `marital_status`, `occupation`, and
-`date_of_birth`. It requires at least one guarantor and one collateral with a
-`description` and optional `estimated_value`.
-`lender_id` is derived from `useAuth().user.stakeholder_id` for `lender` accounts.
+`POST /api/loans`.
+
+`categorizeStakeholders` marks people linked to an admin or lender account with
+that category and everyone else as a customer. The Customer dropdown shows only
+`category === "customer"` and excludes the signed-in or selected lender; people
+with an account never appear. The full stakeholder list remains available for
+the lender selector (`admin` only) and guarantors. If an existing loan's stored
+customer is not selectable, the form keeps the ID and shows neutral helper text
+instead of listing that person.
+
+The form lets you choose an existing customer or create a new one inline. Inline
+customers use `StakeholderFormFields` with the `customer` ID prefix and the
+fields `first_name`, `last_name`, `national_id`, `marital_status`, `occupation`,
+and `date_of_birth`. `buildLoanPayload` emits `customer_id` or `customer`, never
+both; the API creates the new stakeholder in the same transaction as the loan.
+The form also lets you choose a lender (only `admin`) and existing or inline
+guarantors. It requires at least one guarantor and one collateral with a
+`description` and optional `estimated_value`. `lender_id` is derived from
+`useAuth().user.stakeholder_id` for `lender` accounts.
 
 The `Preview installments` button validates the data with `buildLoanPayload` and uses
 `src/client/utils/loanSchedule.js` to generate the schedule before sending
@@ -514,7 +533,8 @@ Editing lives in `src/client/views/EditLoan.jsx`. The `useEditLoanForm` hook
 loads the loan, converts the response to form state with
 `loanToFormState`, and reuses `useLoanFormState`, so it shares
 validation, stakeholder loading, and preview generation with creation.
-Without payments, the view reuses `CreateLoanForm` and `InstallmentPreview` with
+Without payments, the view reuses `CreateLoanForm` and `InstallmentPreview`,
+including the filtered customer dropdown and inline customer creation, with
 optional labels (`Preview changes`, `Save changes`, `Saving...`) and
 `handleApprove` sends `api.put("/loans/:id", payload)` with all the arrays;
 the backend recreates installments, guarantors, and collateral and no child

@@ -1,5 +1,20 @@
 # Changelog — frontend
 
+### 2026-11-27 — Customer picker and inline customer in loan form
+
+- Change: `useLoanFormState` now loads `GET /api/users` alongside stakeholders
+  and builds `customerOptions` with `categorizeStakeholders`, so only people
+  without an admin/lender account appear in the Customer dropdown. Added an
+  existing/new customer mode, reused `StakeholderFormFields` for inline fields,
+  and extended `buildLoanPayload` to emit `customer_id` or `customer`.
+- Impact: `/create-loan` and the full `/loans/:id/edit` form use the same
+  filtered picker and can save a new customer with the loan; the reduced edit
+  form and all API permissions are unchanged. A stored customer with an account
+  is kept but not listed. Details are in [`SKILL.md`](SKILL.md).
+- Verification: `pnpm build` succeeded; a Node check confirmed the category
+  filter excludes admin/lender accounts. Not tested in a browser or against a
+  server.
+
 ### 2026-11-27 — Cookie-based JWT client transport
 
 - Change: axios now sends credentials without a Bearer request interceptor;

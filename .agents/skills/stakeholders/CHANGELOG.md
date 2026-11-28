@@ -1,5 +1,17 @@
 # Changelog — stakeholders
 
+### 2026-11-27 — Customer selection and creation from the loan form
+
+- Change: documented that the loan form derives its Customer dropdown from
+  `GET /api/users` plus `GET /api/stakeholders`, and that `POST`/`PUT` of loans
+  can create a new customer stakeholder inline.
+- Impact: account holders are never offered in the loan form's customer list,
+  but stakeholder CRUD permissions are unchanged: mutations still require
+  `admin`. The API does not enforce the account-based filter on `customer_id`.
+  Details are in [`SKILL.md`](SKILL.md).
+- Verification: reviewed the route, service, validator, and client hook;
+  `pnpm build` succeeded. No browser or server run was performed.
+
 ### 2026-11-27 — Documented global stakeholder reads as an exception
 
 - Change: documented the authenticated global reads for `GET /api/stakeholders`
