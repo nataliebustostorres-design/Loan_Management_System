@@ -7,6 +7,7 @@ import {
   EMPTY_CUSTOMER,
   EMPTY_GUARANTOR,
   EMPTY_LOAN_FORM,
+  matchesStakeholderIdentity,
 } from "@/client/utils/loanForm";
 import { categorizeStakeholders } from "@/client/utils/stakeholderCategory";
 import api from "@/lib/axiosService";
@@ -93,19 +94,113 @@ export function useLoanFormState() {
     setError("");
   }, []);
 
+  const lenderId = isAdmin ? form.lender_id : user?.stakeholder_id;
+  const categorizedStakeholders = categorizeStakeholders(stakeholders, users);
+  const selectedCustomerId =
+    form.customer_id === "" ||
+    form.customer_id === null ||
+    form.customer_id === undefined
+      ? ""
+      : String(form.customer_id);
+
+  function getExcludedGuarantorIds(mode, customerId, customerValues) {
+    if (mode === "existing") {
+      return customerId === "" ? new Set() : new Set([customerId]);
+    }
+
+    return new Set(
+      categorizedStakeholders
+        .filter((stakeholder) =>
+          matchesStakeholderIdentity(stakeholder, customerValues),
+        )
+        .map((stakeholder) => String(stakeholder.stakeholder_id)),
+    );
+  }
+
+  const excludedGuarantorIds = getExcludedGuarantorIds(
+    customerMode,
+    selectedCustomerId,
+    newCustomer,
+  );
+  const customerOptions = categorizedStakeholders.filter(
+    (stakeholder) =>
+      stakeholder.category === "customer" &&
+      String(stakeholder.stakeholder_id) !== String(lenderId),
+  );
+  const guarantorOptions = categorizedStakeholders.filter(
+    (stakeholder) =>
+      stakeholder.category === "customer" &&
+      !excludedGuarantorIds.has(String(stakeholder.stakeholder_id)),
+  );
+  const selectedCustomerUnlisted =
+    !loadingStakeholders &&
+    customerMode === "existing" &&
+    selectedCustomerId !== "" &&
+    !customerOptions.some(
+      (stakeholder) => String(stakeholder.stakeholder_id) === selectedCustomerId,
+    );
+  const stakeholderPlaceholder = loadingStakeholders
+    ? "Select a stakeholder"
+    : stakeholders.length === 0
+      ? "No stakeholders found"
+      : "Select a stakeholder";
+  const customerPlaceholder = loadingStakeholders
+    ? "Select a customer"
+    : customerOptions.length === 0
+      ? "No customers found"
+      : "Select a customer";
+  const guarantorPlaceholder = loadingStakeholders
+    ? "Select a guarantor"
+    : guarantorOptions.length === 0
+      ? "No eligible guarantors found"
+      : "Select a guarantor";
+
+  function removeExcludedGuarantors(excludedIds) {
+    const nextGuarantors = guarantors.map((row) =>
+      row.mode === "existing" &&
+      row.stakeholder_id !== "" &&
+      excludedIds.has(String(row.stakeholder_id))
+        ? { ...row, stakeholder_id: "" }
+        : row,
+    );
+
+    if (nextGuarantors.some((row, index) => row !== guarantors[index])) {
+      setGuarantors(nextGuarantors);
+      setError(
+        "The selected customer cannot also be a guarantor. Choose another guarantor.",
+      );
+    }
+  }
+
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
     invalidatePreview();
+
+    if (field === "customer_id") {
+      removeExcludedGuarantors(
+        getExcludedGuarantorIds(customerMode, String(value), newCustomer),
+      );
+    }
   }
 
   function updateCustomerMode(value) {
     setCustomerMode(value);
     invalidatePreview();
+    removeExcludedGuarantors(
+      getExcludedGuarantorIds(value, selectedCustomerId, newCustomer),
+    );
   }
 
   function updateNewCustomer(field, value) {
-    setNewCustomer((current) => ({ ...current, [field]: value }));
+    const nextCustomer = { ...newCustomer, [field]: value };
+    setNewCustomer(nextCustomer);
     invalidatePreview();
+
+    if (customerMode === "new") {
+      removeExcludedGuarantors(
+        getExcludedGuarantorIds(customerMode, selectedCustomerId, nextCustomer),
+      );
+    }
   }
 
   function updateGuarantor(index, field, value) {
@@ -179,36 +274,6 @@ export function useLoanFormState() {
     setPreview(null);
   }
 
-  const lenderId = isAdmin ? form.lender_id : user?.stakeholder_id;
-  const customerOptions = categorizeStakeholders(stakeholders, users).filter(
-    (stakeholder) =>
-      stakeholder.category === "customer" &&
-      String(stakeholder.stakeholder_id) !== String(lenderId),
-  );
-  const selectedCustomerId =
-    form.customer_id === "" ||
-    form.customer_id === null ||
-    form.customer_id === undefined
-      ? ""
-      : String(form.customer_id);
-  const selectedCustomerUnlisted =
-    !loadingStakeholders &&
-    customerMode === "existing" &&
-    selectedCustomerId !== "" &&
-    !customerOptions.some(
-      (stakeholder) => String(stakeholder.stakeholder_id) === selectedCustomerId,
-    );
-  const stakeholderPlaceholder = loadingStakeholders
-    ? "Select a stakeholder"
-    : stakeholders.length === 0
-      ? "No stakeholders found"
-      : "Select a stakeholder";
-  const customerPlaceholder = loadingStakeholders
-    ? "Select a customer"
-    : customerOptions.length === 0
-      ? "No customers found"
-      : "Select a customer";
-
   return {
     form,
     guarantors,
@@ -225,9 +290,11 @@ export function useLoanFormState() {
     user,
     lenderId,
     customerOptions,
+    guarantorOptions,
     selectedCustomerUnlisted,
     stakeholderPlaceholder,
     customerPlaceholder,
+    guarantorPlaceholder,
     setSubmitting,
     setFormError,
     clearPreview,

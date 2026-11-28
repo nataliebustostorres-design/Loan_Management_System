@@ -269,8 +269,9 @@ stakeholders and users, manages state, and validates with
 without a linked admin or lender account, so account holders never appear; the
 signed-in lender and the selected lender are also excluded. The form can use an
 existing customer or create a new one inline with the same person fields as the
-admin stakeholder form, saved with the loan in one transaction.
-`CreateLoanForm` gathers the fields, guarantors, and collateral, and
+admin stakeholder form, saved with the loan in one transaction. The existing
+guarantor dropdown uses the same account filter and also excludes the current
+customer. `CreateLoanForm` gathers the fields, guarantors, and collateral, and
 `InstallmentPreview` shows the installments
 calculated by `src/client/utils/loanSchedule.js` before sending
 `POST /api/loans`; `Loan` includes the `New loan` button and a success notice.
@@ -293,9 +294,10 @@ lender view at `/stakeholders`: `useLenderStakeholders` reads
 `lenderStakeholders.js` keeps the customers and guarantors on those loans while
 excluding the signed-in lender. Top-bar links make both lender views
 discoverable. `EditLoan` reuses the creation form
-without payments, including the filtered customer dropdown and inline customer
-creation, and a restricted form when payments exist (guarantors, collateral,
-and, for admins, the lender), created from `src/components/loans/edit/`.
+without payments, including the filtered customer and guarantor dropdowns and
+inline customer creation, and a restricted form when payments exist (guarantors,
+collateral, and, for admins, the lender), created from
+`src/components/loans/edit/`.
 
 ## Admin panel
 

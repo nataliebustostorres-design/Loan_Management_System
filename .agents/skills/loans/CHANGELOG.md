@@ -1,5 +1,16 @@
 # Changelog — loans
 
+### 2026-11-27 — Loan form guarantor dropdown filtered
+
+- Change: documented the UI filter that removes admin/lender account holders and
+  the current loan customer from the existing-guarantor dropdown.
+- Impact: loan creation and editing use the same filtered options as the
+  customer picker. No API contract, validation rule, or permission changed; a
+  stored guarantor that becomes unlisted is retained with helper text.
+- Verification: `pnpm build`, `git diff --check`, and `node --check` passed.
+  Browser and database behavior was not exercised. Details are in
+  [`SKILL.md`](SKILL.md).
+
 ### 2026-11-27 — Inline customer creation on loan write
 
 - Change: `POST` and `PUT /api/loans` now accept either `customer_id` or an

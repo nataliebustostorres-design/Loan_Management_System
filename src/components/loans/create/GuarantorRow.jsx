@@ -13,13 +13,21 @@ import FormField from "@/components/loans/create/FormField";
 export default function GuarantorRow({
   value,
   index,
-  stakeholders,
+  guarantorOptions,
   loadingStakeholders,
-  stakeholderPlaceholder,
+  guarantorPlaceholder,
   onChange,
   onRemove,
   canRemove,
 }) {
+  const selectedGuarantorUnlisted =
+    value.mode === "existing" &&
+    value.stakeholder_id !== "" &&
+    !guarantorOptions.some(
+      (stakeholder) =>
+        String(stakeholder.stakeholder_id) === String(value.stakeholder_id),
+    );
+
   return (
     <div className="space-y-4 rounded-lg bg-muted/40 p-4">
       <div className="flex items-center justify-between gap-3">
@@ -62,10 +70,10 @@ export default function GuarantorRow({
               className="w-full"
               disabled={loadingStakeholders}
             >
-              <SelectValue placeholder={stakeholderPlaceholder} />
+              <SelectValue placeholder={guarantorPlaceholder} />
             </SelectTrigger>
             <SelectContent>
-              {stakeholders.map((stakeholder) => (
+              {guarantorOptions.map((stakeholder) => (
                 <SelectItem
                   key={stakeholder.stakeholder_id}
                   value={String(stakeholder.stakeholder_id)}
@@ -75,6 +83,12 @@ export default function GuarantorRow({
               ))}
             </SelectContent>
           </Select>
+          {selectedGuarantorUnlisted && (
+            <p className="text-xs text-muted-foreground">
+              This guarantor is not available for the current loan. Choose
+              another guarantor.
+            </p>
+          )}
         </FormField>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

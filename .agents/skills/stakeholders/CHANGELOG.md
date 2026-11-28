@@ -1,5 +1,16 @@
 # Changelog — stakeholders
 
+### 2026-11-27 — Loan form guarantor options follow account categories
+
+- Change: documented that the loan form's existing-guarantor dropdown uses the
+  same account-derived categories as the customer dropdown and excludes the
+  current customer.
+- Impact: stakeholder reads and CRUD permissions are unchanged; account holders
+  and customers can still be referenced by the API on existing loans.
+- Verification: reviewed the hook and loan form components; `pnpm build` and
+  `git diff --check` passed. No browser or server run was performed. Details are
+  in [`SKILL.md`](SKILL.md).
+
 ### 2026-11-27 — Customer selection and creation from the loan form
 
 - Change: documented that the loan form derives its Customer dropdown from

@@ -1,5 +1,20 @@
 # Changelog — frontend
 
+### 2026-11-27 — Guarantor dropdown filters account holders and customer
+
+- Change: `useLoanFormState` now derives `guarantorOptions` from
+  `categorizeStakeholders`, keeping only people without an admin/lender account
+  and removing the current customer by ID or entered identity.
+  `GuarantorsFieldArray` and `GuarantorRow` consume those options, clear a
+  selection when the customer changes, and show helper text for an unlisted
+  stored guarantor.
+- Impact: `/create-loan` and both edit modes cannot pick an admin, a lender, or
+  the loan's customer as an existing guarantor. Inline guarantor entry and API
+  permissions are unchanged; no endpoint or payload field changed.
+- Verification: `pnpm build`, `git diff --check`, and `node --check` passed.
+  Browser and database behavior was not exercised. Details are in
+  [`SKILL.md`](SKILL.md).
+
 ### 2026-11-27 — Customer picker and inline customer in loan form
 
 - Change: `useLoanFormState` now loads `GET /api/users` alongside stakeholders

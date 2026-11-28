@@ -69,8 +69,10 @@ guarantors and for the loan customer. Those records use the same field rules
 and unique `national_id`, but are managed from the `loans` module and not from
 this CRUD. The loan form derives its Customer dropdown from `GET /api/users`:
 only stakeholders without an admin or lender account are offered, and the
-signed-in or selected lender is excluded. This is a UI rule; the API does not
-filter `customer_id` by account role.
+signed-in or selected lender is excluded. The existing-guarantor dropdown uses
+the same account filter and additionally removes the current loan customer.
+These are UI rules; the API does not filter `customer_id` or
+`guarantor.stakeholder_id` by account role.
 
 ## Admin stakeholder profile
 

@@ -19,9 +19,11 @@ export default function RestrictedLoanEditForm({
   guarantors,
   collaterals,
   stakeholders,
+  guarantorOptions,
   loadingStakeholders,
   isAdmin,
   stakeholderPlaceholder,
+  guarantorPlaceholder,
   updateForm,
   updateGuarantor,
   addGuarantor,
@@ -71,9 +73,9 @@ export default function RestrictedLoanEditForm({
 
         <GuarantorsFieldArray
           values={guarantors}
-          stakeholders={stakeholders}
+          guarantorOptions={guarantorOptions}
           loadingStakeholders={loadingStakeholders}
-          stakeholderPlaceholder={stakeholderPlaceholder}
+          guarantorPlaceholder={guarantorPlaceholder}
           onChange={updateGuarantor}
           onAdd={addGuarantor}
           onRemove={removeGuarantor}

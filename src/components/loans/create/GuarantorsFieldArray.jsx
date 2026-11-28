@@ -3,9 +3,9 @@ import GuarantorRow from "@/components/loans/create/GuarantorRow";
 
 export default function GuarantorsFieldArray({
   values,
-  stakeholders,
+  guarantorOptions,
   loadingStakeholders,
-  stakeholderPlaceholder,
+  guarantorPlaceholder,
   onChange,
   onAdd,
   onRemove,
@@ -29,9 +29,9 @@ export default function GuarantorsFieldArray({
           key={index}
           value={row}
           index={index}
-          stakeholders={stakeholders}
+          guarantorOptions={guarantorOptions}
           loadingStakeholders={loadingStakeholders}
-          stakeholderPlaceholder={stakeholderPlaceholder}
+          guarantorPlaceholder={guarantorPlaceholder}
           onChange={(field, value) => onChange(index, field, value)}
           onRemove={() => onRemove(index)}
           canRemove={values.length > 1}

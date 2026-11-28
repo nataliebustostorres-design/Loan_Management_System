@@ -46,6 +46,27 @@ export function stakeholderName(stakeholder) {
   return name || `Stakeholder #${stakeholder.stakeholder_id}`;
 }
 
+function identityValue(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+export function matchesStakeholderIdentity(stakeholder, values) {
+  const nationalId = identityValue(values?.national_id);
+
+  if (nationalId) {
+    return identityValue(stakeholder?.national_id) === nationalId;
+  }
+
+  const firstName = identityValue(values?.first_name);
+  const lastName = identityValue(values?.last_name);
+
+  return (
+    Boolean(firstName && lastName) &&
+    identityValue(stakeholder?.first_name) === firstName &&
+    identityValue(stakeholder?.last_name) === lastName
+  );
+}
+
 export function formatMoney(value) {
   return Number(value).toLocaleString(undefined, {
     minimumFractionDigits: 2,

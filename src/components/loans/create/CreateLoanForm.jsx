@@ -15,9 +15,11 @@ export default function CreateLoanForm({
   isAdmin,
   user,
   customerOptions,
+  guarantorOptions,
   selectedCustomerUnlisted,
   stakeholderPlaceholder,
   customerPlaceholder,
+  guarantorPlaceholder,
   customerMode,
   newCustomer,
   updateForm,
@@ -56,9 +58,9 @@ export default function CreateLoanForm({
 
         <GuarantorsFieldArray
           values={guarantors}
-          stakeholders={stakeholders}
+          guarantorOptions={guarantorOptions}
           loadingStakeholders={loadingStakeholders}
-          stakeholderPlaceholder={stakeholderPlaceholder}
+          guarantorPlaceholder={guarantorPlaceholder}
           onChange={updateGuarantor}
           onAdd={addGuarantor}
           onRemove={removeGuarantor}

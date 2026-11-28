@@ -220,8 +220,8 @@ the corresponding folder with the `@/` alias.
 | --- | --- |
 | `CreateLoanForm.jsx` | complete form: data, guarantors, collateral, and preview submission |
 | `LoanDetailsFields.jsx` | lender, customer, amount, rate, mode, disbursement, and installment fields |
-| `GuarantorsFieldArray.jsx` | creation, deletion, and listing of guarantors |
-| `GuarantorRow.jsx` | an existing or inline guarantor |
+| `GuarantorsFieldArray.jsx` | creation, deletion, and listing of guarantors from the filtered `guarantorOptions` |
+| `GuarantorRow.jsx` | an existing or inline guarantor, with helper text for an unlisted stored selection |
 | `CollateralsFieldArray.jsx` | creation, deletion, and listing of collateral |
 | `CollateralRow.jsx` | a collateral with description and estimated value |
 | `InstallmentPreview.jsx` | summary, installment table, and approval actions |
@@ -464,9 +464,19 @@ file and are reused in editing with payments. `useCreateLoanForm` only sends
 that category and everyone else as a customer. The Customer dropdown shows only
 `category === "customer"` and excludes the signed-in or selected lender; people
 with an account never appear. The full stakeholder list remains available for
-the lender selector (`admin` only) and guarantors. If an existing loan's stored
-customer is not selectable, the form keeps the ID and shows neutral helper text
-instead of listing that person.
+the lender selector (`admin` only). If an existing loan's stored customer is not
+selectable, the form keeps the ID and shows neutral helper text instead of
+listing that person.
+
+The existing-guarantor dropdown uses the same account filter: only stakeholders
+with `category === "customer"` are offered, so admin and lender account holders
+never appear. It also excludes the current loan's customer: by `stakeholder_id`
+for an existing customer, and by matching national ID or first/last name for a
+newly entered customer through `matchesStakeholderIdentity`. Changing the
+customer clears any existing-guarantor selection that would now be excluded. An
+already stored guarantor that is not selectable is retained but shown with
+neutral helper text. This is a UI rule; the API still accepts any existing
+`guarantor.stakeholder_id`.
 
 The form lets you choose an existing customer or create a new one inline. Inline
 customers use `StakeholderFormFields` with the `customer` ID prefix and the

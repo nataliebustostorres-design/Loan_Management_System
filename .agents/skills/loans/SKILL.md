@@ -148,6 +148,14 @@ Repeating the same stakeholder is not allowed. Inline stakeholders are created
 within the same transaction and remain in the database if the loan is later
 deleted. A duplicate `national_id` returns `409`.
 
+In the loan form, the existing-guarantor dropdown is filtered to stakeholders
+without an admin or lender account and excludes the loan's current customer. An
+existing customer is removed by ID; a newly entered customer is matched by
+national ID or first/last name. Changing the customer clears a conflicting
+guarantor selection. This is a UI rule: the API does not filter
+`guarantor.stakeholder_id` by account role or customer relationship, so old
+loans can keep those guarantors.
+
 ### `collaterals[]`
 
 | Field | Rules |
