@@ -145,6 +145,13 @@ Each router is registered in `src/server/api.js`. Services throw typed errors
 (defined in `src/server/utils/errors.js`) that the terminal Express error
 middleware translates into HTTP status codes.
 
+`docs/openapi.json` is the canonical API contract. Swagger UI renders it at
+`/api-docs/`; `/api-docs/openapi.json` serves the raw document and `/api-docs`
+redirects to the trailing-slash UI URL. The reference is public and mounted
+outside `/api`, so it needs no session and does not receive the API rate limit.
+Its assets are served locally, and "Try it out" uses the browser's existing
+session cookie.
+
 `/api/auth/login` and `/api/auth/logout` are public. Login writes the JWT to the
 `access_token` cookie, and logout clears it. `checkAuth` is applied after that
 router, so everything registered below it (`/api/admin`, `/api/users`,

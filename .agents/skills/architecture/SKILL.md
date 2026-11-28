@@ -71,9 +71,19 @@ Order matters: any router registered after `checkAuth` requires the
 
 `docs/openapi.json` is the canonical API contract. It must be updated before
 adding or changing endpoints, request bodies, responses, error statuses, or
-authorization behavior. It defines the approved target cookie-based JWT scheme
-and planned `POST /api/auth/logout`; current code still uses Bearer tokens until
-the authentication migration implements that contract.
+authorization behavior. It defines the approved cookie-based JWT scheme and the
+public `POST /api/auth/logout` endpoint.
+
+## API reference UI
+
+`src/server/routes/docsRoutes.js` serves `docs/openapi.json` at
+`/api-docs/openapi.json` and renders Swagger UI from that URL at `/api-docs/`.
+`GET /api-docs` redirects to the trailing slash so the UI's relative asset URLs
+resolve correctly. `main.js` mounts this router outside `/api`, so it needs no
+session and does not receive `checkAuth`, `requirePasswordChanged`, or the API
+rate limiter. Swagger UI's JavaScript, CSS, and init script are served locally by
+`swagger-ui-express`, so the production CSP keeps `script-src 'self'`; "Try it
+out" uses the browser's existing `access_token` cookie for protected endpoints.
 
 `AdminRouter` (`src/server/routes/adminRoutes.js`) applies `requireAdmin` to
 everything registered below it and directly defines `POST /users` →

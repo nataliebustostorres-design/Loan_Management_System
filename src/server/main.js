@@ -4,6 +4,7 @@ import passport from "passport";
 import cors from "cors";
 import helmet from "helmet";
 import api from "./api.js";
+import docsRouter from "./routes/docsRoutes.js";
 import { corsOptions, helmetOptions } from "./config/security.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
@@ -13,6 +14,12 @@ app.use(cors(corsOptions));
 app.use(passport.initialize());
 app.use(express.json());
 app.use('/api', api);
+
+app.get("/api-docs", (req, res, next) => {
+  if (req.path !== "/api-docs") return next();
+  res.redirect(301, "/api-docs/");
+});
+app.use("/api-docs", docsRouter);
 
 app.get("/hello", (req, res) => {
   res.send("Hello Vite + React!");

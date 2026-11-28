@@ -1,5 +1,19 @@
 # Changelog — architecture
 
+## 2026-11-27 — Swagger UI for the API contract
+
+- Change: added a public Swagger UI at `/api-docs/` and a raw contract route at
+  `/api-docs/openapi.json`, both backed by `docs/openapi.json` and documented in
+  that contract. `main.js` mounts `docsRoutes` outside `/api`.
+- Impact: the canonical contract can be browsed and tried from the browser
+  without changing authentication, password-change, or rate-limit boundaries.
+  Swagger assets are local, so the production CSP still permits only same-origin
+  scripts.
+- Verification: `pnpm install`, `node --check`, JSON parsing, and live HTTP checks
+  for the redirect, UI, spec, init script, and CSS passed. Browser rendering and
+  authenticated "Try it out" calls were not exercised. Dependency rationale is
+  in `docs/dependency-rfcs/2026-11-27-swagger-ui.md`.
+
 ## 2026-11-27 — Documented authorization boundary and global reads
 
 - Change: documented lender ownership scoping for loans/payments alongside the

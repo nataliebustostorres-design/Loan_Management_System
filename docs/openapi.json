@@ -3,7 +3,7 @@
   "info": {
     "title": "Loan Management System API",
     "version": "1.0.0",
-    "description": "Canonical API contract. All endpoint changes must update this document before implementation. Authentication uses the HttpOnly cookie scheme below. All /api operations may return 429 when their rate limit is exceeded; login has a stricter limit."
+    "description": "Canonical API contract. All endpoint changes must update this document before implementation. Authentication uses the HttpOnly cookie scheme below. All /api operations may return 429 when their rate limit is exceeded; login has a stricter limit. Swagger UI renders this document at /api-docs/."
   },
   "servers": [{ "url": "/", "description": "Same-origin application server" }],
   "tags": [
@@ -12,7 +12,8 @@
     { "name": "Roles" },
     { "name": "Stakeholders" },
     { "name": "Loans" },
-    { "name": "Payments" }
+    { "name": "Payments" },
+    { "name": "Documentation" }
   ],
   "security": [{ "cookieAuth": [] }],
   "paths": {
@@ -22,6 +23,48 @@
         "summary": "Health check",
         "security": [],
         "responses": { "200": { "description": "Server response", "content": { "text/plain": { "schema": { "type": "string", "example": "Hello Vite + React!" } } } } }
+      }
+    },
+    "/api-docs": {
+      "get": {
+        "tags": ["Documentation"],
+        "summary": "Redirect to Swagger UI",
+        "description": "Canonical entry point for the interactive API reference. Redirects to /api-docs/ so relative Swagger UI asset URLs resolve correctly.",
+        "security": [],
+        "responses": {
+          "301": {
+            "description": "Redirect to Swagger UI",
+            "headers": { "Location": { "schema": { "type": "string", "example": "/api-docs/" } } }
+          }
+        }
+      }
+    },
+    "/api-docs/": {
+      "get": {
+        "tags": ["Documentation"],
+        "summary": "Interactive API reference",
+        "description": "Public Swagger UI page rendered from /api-docs/openapi.json. Viewing the page requires no session; Try it out sends the browser's access_token cookie to the documented API routes.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Swagger UI HTML page",
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "/api-docs/openapi.json": {
+      "get": {
+        "tags": ["Documentation"],
+        "summary": "Raw OpenAPI contract",
+        "description": "Serves the canonical docs/openapi.json file for Swagger UI and other API tools.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1.0 document",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          }
+        }
       }
     },
     "/api/auth/login": {
