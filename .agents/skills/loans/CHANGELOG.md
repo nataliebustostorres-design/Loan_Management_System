@@ -1,5 +1,16 @@
 # Changelog — loans
 
+### 2026-11-28 — Loan service and validator unit tests
+
+- Change: added database-free Vitest suites for `loanService` and
+  `loanValidation`, with mocked models and transactions. No loan service or API
+  behavior changed.
+- Impact: ownership scoping, lender reassignment rules, inline customer rollback,
+  duplicate national ID mapping, paid-loan `PATCH` restrictions, and validator
+  rules are now regression-protected. Details are in [`SKILL.md`](SKILL.md).
+- Verification: `pnpm test` passed 26 tests across the new loan service and
+  validator files. Browser and live-database behavior was not exercised.
+
 ### 2026-11-27 — Loan form guarantor dropdown filtered
 
 - Change: documented the UI filter that removes admin/lender account holders and

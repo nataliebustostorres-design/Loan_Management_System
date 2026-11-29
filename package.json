@@ -7,6 +7,8 @@
     "dev": "nodemon -w src/server --exec \"node --env-file=.env\" src/server/main.js",
     "start": "cross-env NODE_ENV=production node --env-file=.env src/server/main.js",
     "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "seed:admin": "node --env-file=.env database/seeds/createFirstAdmin.js"
   },
   "dependencies": {
@@ -43,6 +45,7 @@
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
     "nodemon": "^3.1.10",
-    "vite": "^6.3.3"
+    "vite": "^6.3.3",
+    "vitest": "^4.1.12"
   }
 }

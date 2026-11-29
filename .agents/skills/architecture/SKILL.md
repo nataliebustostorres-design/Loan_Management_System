@@ -44,6 +44,17 @@ rules that depend on the current status. Services contain no input validation:
 they only persist and report status conflicts, such as existing payments, via
 `ConflictError` (`409`).
 
+## Unit testing
+
+Vitest is the test runner: `pnpm test` runs the suite once and `pnpm test:watch`
+reruns it during development. Tests live in `tests/unit/`. Service tests mock
+Sequelize models and `connection.transaction()` with `vi.mock`/`vi.hoisted`, so
+they never load `.env`, connect to MySQL, or change application data. They
+assert business behavior, generated ownership `where` clauses, typed errors, and
+transaction commit/rollback. Pure validator rules are tested separately in
+`tests/unit/validators/`. The Vite config supplies the same module resolution
+used by the application.
+
 ## Global routes
 
 `src/server/api.js` is the root router mounted at `/api` from `main.js`. It

@@ -36,6 +36,17 @@ validation error (`400`); the payment conflict (`409`) is evaluated afterward.
 A nonexistent `:id` is detected before an invalid body in `PATCH`, so it returns
 `404` in that case.
 
+## Automated verification
+
+`tests/unit/loanService.test.js` and `tests/unit/validators/loanValidation.test.js`
+verify the documented service and validator rules without MySQL. The service
+suite mocks Sequelize models and `connection.transaction()` to check lender and
+admin scopes, lender reassignment rules, inline customer creation inside the
+transaction, rollback and `409` mapping for a duplicate `national_id`, and the
+paid-loan `PATCH` whitelist (including admin lender reassignment). The validator
+suite checks identifier parsing, customer exclusivity, money/date normalization,
+installment totals and ordering, guarantor rules, and partial-update rules.
+
 ## Endpoints
 
 All routes require the `access_token` HttpOnly cookie.
@@ -255,3 +266,5 @@ zero returns `400`.
 - `src/client/utils/loanForm.js` (existing/inline customer payload)
 - `src/client/hooks/useLoanFormState.js` (customer options and form state)
 - `src/components/loans/create/LoanDetailsFields.jsx` (customer controls)
+- `tests/unit/loanService.test.js` (mocked service unit tests)
+- `tests/unit/validators/loanValidation.test.js` (pure validator unit tests)

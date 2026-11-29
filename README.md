@@ -50,6 +50,7 @@ server.
 - MySQL through Sequelize 6 and `mysql2`.
 - Authentication with JWT (`jsonwebtoken`) and `bcryptjs`.
 - Package manager: pnpm.
+- Vitest 4 for backend unit tests (`pnpm test`).
 
 ## Requirements
 
@@ -95,10 +96,12 @@ the variables above.
 ## Commands
 
 ```bash
-pnpm install   # install dependencies
-pnpm dev       # start the development server at http://localhost:3000
-pnpm build     # build the interface with Vite into dist/
-pnpm start     # start the server in production mode
+pnpm install    # install dependencies
+pnpm dev        # start the development server at http://localhost:3000
+pnpm build      # build the interface with Vite into dist/
+pnpm test       # run unit tests once with Vitest
+pnpm test:watch # rerun unit tests while developing
+pnpm start      # start the server in production mode
 pnpm seed:admin # create the first admin account
 ```
 
@@ -140,6 +143,11 @@ optional strings, and finite numbers; each domain validator builds the
 attributes the service receives. For partial updates the validator also
 receives the stored record so it can resolve rules that depend on the current
 state; services only persist and enforce payment-related conflicts.
+
+Service-layer unit tests use Vitest with mocked Sequelize models and
+`connection.transaction()` (`tests/unit/`), so they verify business rules
+without a database. `pnpm test` runs them once; `pnpm test:watch` reruns them
+during development.
 
 Each router is registered in `src/server/api.js`. Services throw typed errors
 (defined in `src/server/utils/errors.js`) that the terminal Express error

@@ -1,5 +1,17 @@
 # Changelog — architecture
 
+## 2026-11-28 — Service-layer unit tests with Vitest
+
+- Change: added Vitest, `test`/`test:watch` scripts, and database-free unit tests
+  for `loanService` and `loanValidation` under `tests/unit/`.
+- Impact: service behavior can be verified without MySQL or production code
+  changes. Tests mock models and transactions, assert typed errors and ownership
+  scopes, and document the supported test commands. Dependency rationale is in
+  `docs/dependency-rfcs/2026-11-28-vitest.md`.
+- Verification: `pnpm test` passed 26 tests across two files. `pnpm audit --json`
+  reported only the two pre-existing moderate advisories; no Vitest advisory was
+  found.
+
 ## 2026-11-27 — Swagger UI for the API contract
 
 - Change: added a public Swagger UI at `/api-docs/` and a raw contract route at
