@@ -59,7 +59,7 @@ export default function Login() {
 
         <CardHeader className="space-y-3 px-8 pt-8">
 
-          <CardTitle className="text-3xl">Sign in</CardTitle>
+          <CardTitle className="text-3xl">Log in</CardTitle>
           
           <CardDescription>Access your loan management account.</CardDescription>
 
@@ -103,7 +103,7 @@ export default function Login() {
           </CardContent>
           <CardFooter className="flex-col items-stretch gap-5 px-8 pb-8">
             <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? "Signing in..." : "Sign in"}
+              {submitting ? "Signing in..." : "Log in"}
             </Button>
           </CardFooter>
         </form>
